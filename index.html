@@ -35,6 +35,32 @@ body{background:radial-gradient(ellipse at 8% 4%,#382516 0,transparent 32%),radi
 .music-toggle:hover{filter:brightness(1.12)}.music-volume{width:65px;accent-color:#f47721}
 @media(max-width:560px){.music-dock{right:10px;bottom:10px;left:10px;min-width:0;padding:9px 11px}.music-disc{width:36px;height:36px}.music-volume{width:54px}}
 
+
+/* Focused quiz-play screen */
+body.quiz-playing{height:100dvh;min-height:0;overflow:hidden;background:linear-gradient(135deg,#101827 0%,#20204a 48%,#512b48 100%)!important}
+body.quiz-playing .top{display:none}
+body.quiz-playing .wrap{height:100dvh;max-width:1180px;padding:22px 24px 86px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+body.quiz-playing #player{width:100%;max-height:100%;overflow:hidden}
+body.quiz-playing #player>.back,body.quiz-playing #player .locked-note{display:none!important}
+body.quiz-playing .player{width:100%;max-width:1000px;margin:0 auto}
+body.quiz-playing #playTitle{font-size:clamp(25px,4vw,42px);margin:0 0 14px;color:#fff}
+body.quiz-playing .playmeta{color:#d4d9e8}
+body.quiz-playing #playPanel{max-height:calc(100dvh - 250px);overflow:hidden;background:#171e30eF;border:1px solid #58617b;box-shadow:0 22px 70px #0006}
+body.quiz-playing .playquestion{font-size:clamp(27px,4vw,43px);margin:12px 0 20px}
+body.quiz-playing #playPanel .choice{display:inline-flex;align-items:center;vertical-align:top;width:calc(50% - 10px);min-height:76px;margin:7px 4px;padding:18px 20px;background:#252f47;border-color:#53617d;color:#fff}
+body.quiz-playing #playPanel .choice:hover,body.quiz-playing #playPanel .choice.selected{background:#3a3459;border-color:#c1a0ff}
+body.quiz-playing #typedAnswer{min-height:110px;max-height:22dvh}
+body.quiz-playing .music-dock{bottom:12px}
+body.quiz-playing .playtools{margin-bottom:8px}
+@media(max-width:600px){
+ body.quiz-playing .wrap{padding:12px 12px 82px}
+ body.quiz-playing #playPanel{max-height:calc(100dvh - 225px);padding:16px}
+ body.quiz-playing #playPanel .choice{width:100%;min-height:58px;padding:13px 15px;margin:5px 0;font-size:17px}
+ body.quiz-playing .playquestion{font-size:clamp(24px,7vw,32px);margin:10px 0 14px}
+ body.quiz-playing #playTitle{font-size:25px}
+ body.quiz-playing .playtools{justify-content:flex-end}
+}
+
 </style>
 </head>
 <body>
@@ -58,10 +84,10 @@ body{background:radial-gradient(ellipse at 8% 4%,#382516 0,transparent 32%),radi
 <div class="editorfoot"><button class="btn secondary" onclick="goHome()">Cancel</button><button class="btn primary" onclick="saveQuiz()">Save quiz</button></div>
 </section>
 <section id="player" class="view">
-<button class="back" onclick="goHome()">← Exit quiz</button><div class="playtools"><button class="btn secondary small" id="lockToggle" onclick="toggleLock()">Enable locked mode</button><button class="btn fullscreen-btn small" onclick="toggleFullscreen()">Fullscreen</button></div><div class="locked-note">Locked play is on. Navigation is hidden and leaving the page will trigger a warning. This is a focus mode, not a secure exam kiosk.</div><div class="player"><div class="eyebrow" id="playCategory">QUIZ</div><h1 id="playTitle">Quiz title</h1><div class="playmeta"><span id="playCount">Question 1 of 5</span><span id="playScore">Score: 0</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="panel" id="playPanel"></div></div>
+<div class="playtools"><button class="btn secondary small" id="lockToggle" onclick="toggleLock()">Enable locked mode</button><button class="btn fullscreen-btn small" onclick="toggleFullscreen()">Fullscreen</button></div><div class="player"><div class="eyebrow" id="playCategory">QUIZ</div><h1 id="playTitle">Quiz title</h1><div class="playmeta"><span id="playCount">Question 1 of 5</span><span id="playScore">Score: 0</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="panel" id="playPanel"></div></div>
 </section>
 <section id="results" class="view">
-<button class="back" onclick="goHome()">← Back to quizzes</button><div class="player panel result"><div class="eyebrow">QUIZ COMPLETE</div><h1 id="resultTitle">Well done!</h1><div class="score" id="resultScore">0%</div><h2 id="resultFraction">0 out of 0 correct</h2><p class="muted" id="resultMessage"></p><div class="toolbar" style="justify-content:center;margin-top:24px"><button class="btn primary" onclick="replayQuiz()">Play again</button><button class="btn secondary" onclick="goHome()">All quizzes</button></div></div>
+<div class="player panel result"><div class="eyebrow">QUIZ COMPLETE</div><h1 id="resultTitle">Well done!</h1><div class="score" id="resultScore">0%</div><h2 id="resultFraction">0 out of 0 correct</h2><p class="muted" id="resultMessage"></p><div class="toolbar" style="justify-content:center;margin-top:24px"><button class="btn primary" onclick="replayQuiz()">Play again</button><button class="btn secondary" onclick="goHome()">All quizzes</button></div></div>
 </section>
 </main><audio id="houseTrack" preload="none" loop><source src="https://home.rohansweb.co.uk/ROHANAI/untitled-video-8_otfFPTjE.mp3" type="audio/mpeg"></audio>
 <div class="music-dock" role="region" aria-label="Music player">
@@ -78,7 +104,7 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){
 function persist(){localStorage.setItem(KEY,JSON.stringify(quizzes))}
 function uid(){return 'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0)}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');document.body.classList.toggle('quiz-playing',id==='player');window.scrollTo(0,0)}
 function goHome(){renderHome();show('home')}
 function setTheme(hex){if(!/^#[0-9a-f]{6}$/i.test(hex))return;localStorage.setItem('thingy-theme',hex);applyTheme(hex)}
 function applyTheme(hex){let style=document.getElementById('userTheme')||document.createElement('style');style.id='userTheme';style.textContent=':root{--orange:'+hex+';--gold:'+hex+'}.logo,.progress>div{background:'+hex+'!important}.primary{background:'+hex+'!important;box-shadow:0 7px 18px '+hex+'55!important}.eyebrow,.back,.qicon{color:'+hex+'!important}.qicon{background:'+hex+'18!important}.choice:hover,.choice.selected{border-color:'+hex+'!important;background:'+hex+'12!important}.field input:focus,.field textarea:focus,.field select:focus{border-color:'+hex+'!important;box-shadow:0 0 0 3px '+hex+'22!important}';document.head.appendChild(style);let p=document.getElementById('themePicker');if(p)p.value=hex}
