@@ -27,6 +27,14 @@ body{background:radial-gradient(ellipse at 8% 4%,#382516 0,transparent 32%),radi
 .locked .locked-note{background:#302719;border-color:#77562b;color:#ffd79b}
 ::selection{background:#8a4c1f;color:#fff}
 @media(max-width:560px){.topnote{display:flex!important}.topnote>span{display:none}.top{padding:0 14px}.theme-control{font-size:0}.theme-control input{width:38px;height:38px}.choice{padding:20px;font-size:19px;min-height:72px}.locked .choice{min-height:82px;padding:22px;font-size:20px}.playquestion{font-size:30px}}
+
+.music-dock{position:fixed;right:22px;bottom:20px;z-index:20;display:flex;align-items:center;gap:13px;padding:12px 15px;background:#1b2130;border:1px solid #424b5d;border-radius:17px;box-shadow:0 12px 35px #0008;color:#fff;min-width:245px}
+.music-disc{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffbd45,#f47721,#7b54d6,#ffbd45);color:#171923;font-size:17px;font-weight:900;flex:none}
+.music-info{min-width:0;flex:1}.music-info strong{display:block;font-size:13px}.music-info span{display:block;color:#aeb6c7;font-size:11px;margin-top:3px}
+.music-toggle{width:42px;height:42px;border-radius:13px;background:#f47721;color:#fff;font-size:17px;font-weight:900;flex:none}
+.music-toggle:hover{filter:brightness(1.12)}.music-volume{width:65px;accent-color:#f47721}
+@media(max-width:560px){.music-dock{right:10px;bottom:10px;left:10px;min-width:0;padding:9px 11px}.music-disc{width:36px;height:36px}.music-volume{width:54px}}
+
 </style>
 </head>
 <body>
@@ -55,7 +63,14 @@ body{background:radial-gradient(ellipse at 8% 4%,#382516 0,transparent 32%),radi
 <section id="results" class="view">
 <button class="back" onclick="goHome()">← Back to quizzes</button><div class="player panel result"><div class="eyebrow">QUIZ COMPLETE</div><h1 id="resultTitle">Well done!</h1><div class="score" id="resultScore">0%</div><h2 id="resultFraction">0 out of 0 correct</h2><p class="muted" id="resultMessage"></p><div class="toolbar" style="justify-content:center;margin-top:24px"><button class="btn primary" onclick="replayQuiz()">Play again</button><button class="btn secondary" onclick="goHome()">All quizzes</button></div></div>
 </section>
-</main><div class="toast" id="toast"></div>
+</main><audio id="houseTrack" preload="none" loop><source src="https://home.rohansweb.co.uk/ROHANAI/untitled-video-8_otfFPTjE.mp3" type="audio/mpeg"></audio>
+<div class="music-dock" role="region" aria-label="Music player">
+ <div class="music-disc" aria-hidden="true">♪</div>
+ <div class="music-info"><strong>House</strong><span id="musicStatus">RohanAI track · Paused</span></div>
+ <input class="music-volume" id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Music volume">
+ <button class="music-toggle" id="musicToggle" type="button" onclick="toggleHouseMusic()" aria-label="Play House track">▶</button>
+</div>
+<div class="toast" id="toast"></div>
 <script>
 const KEY='thingy-quiz-maker-v1';
 let quizzes=load(),editingId=null,draftQuestions=[],activeQuiz=null,questionIndex=0,score=0,selectedAnswer=null,lastQuizId=null,lockedMode=false;
@@ -77,6 +92,19 @@ document.addEventListener('selectstart',e=>{if(lockedMode&&!['INPUT','TEXTAREA']
 document.addEventListener('contextmenu',e=>{if(lockedMode)e.preventDefault()});
 document.addEventListener('keydown',e=>{if(!lockedMode)return;if((e.ctrlKey||e.metaKey)&&['r','w','t','n','p','s'].includes(e.key.toLowerCase()))e.preventDefault()});
 window.addEventListener('beforeunload',e=>{if(lockedMode){e.preventDefault();e.returnValue='You are in locked quiz mode.'}});
+
+
+const houseAudio=document.getElementById('houseTrack');
+const musicToggle=document.getElementById('musicToggle');
+const musicStatus=document.getElementById('musicStatus');
+const musicVolume=document.getElementById('musicVolume');
+houseAudio.volume=0.35;
+musicVolume.addEventListener('input',()=>{houseAudio.volume=Number(musicVolume.value)});
+function updateMusicUI(){let playing=!houseAudio.paused;musicToggle.textContent=playing?'Ⅱ':'▶';musicToggle.setAttribute('aria-label',playing?'Pause House track':'Play House track');musicStatus.textContent='RohanAI track · '+(playing?'Playing':'Paused')}
+async function toggleHouseMusic(){if(houseAudio.paused){try{await houseAudio.play();localStorage.setItem('thingy-house-music','on')}catch(e){musicStatus.textContent='Could not load track · Try again';toast('The House track could not be played. Check your connection.')}}else{houseAudio.pause();localStorage.setItem('thingy-house-music','off')}updateMusicUI()}
+houseAudio.addEventListener('play',updateMusicUI);houseAudio.addEventListener('pause',updateMusicUI);houseAudio.addEventListener('error',()=>{musicStatus.textContent='Track unavailable · Check connection'});
+// Browsers may block autoplay; start after the first deliberate interaction if music was previously enabled.
+if(localStorage.getItem('thingy-house-music')==='on'){const startAfterGesture=()=>{houseAudio.play().catch(()=>{});document.removeEventListener('pointerdown',startAfterGesture);document.removeEventListener('keydown',startAfterGesture)};document.addEventListener('pointerdown',startAfterGesture,{once:true});document.addEventListener('keydown',startAfterGesture,{once:true})}
 
 function renderHome(){quizzes=load();document.getElementById('statQuizzes').textContent=quizzes.length;document.getElementById('statQuestions').textContent=quizzes.reduce((n,q)=>n+q.questions.length,0);document.getElementById('statPlayed').textContent=quizzes.reduce((n,q)=>n+(q.plays||0),0);let grid=document.getElementById('quizGrid');if(!quizzes.length){grid.innerHTML='<div class="empty"><div class="qicon">＋</div><h3>Your quiz studio is ready</h3><p>Create your first quiz and it will appear here.</p><button class="btn primary" onclick="newQuiz()">Create your first quiz</button></div>';return}grid.innerHTML=quizzes.map(q=>'<article class="quizcard"><div class="cardtop"><div class="qicon">Q</div><span class="muted" style="font-size:12px">'+esc(q.category||'General')+'</span></div><h3>'+esc(q.title)+'</h3><p>'+esc(q.description||'A quiz made with Thingy.')+'</p><div class="cardmeta">'+q.questions.length+' questions · '+(q.plays||0)+' plays</div><div class="cardactions"><button class="btn primary small" onclick="startQuiz(\''+q.id+'\')">Play quiz</button><button class="btn secondary small" onclick="editQuiz(\''+q.id+'\')">Edit</button><button class="btn secondary small" onclick="duplicateQuiz(\''+q.id+'\')">Copy</button><button class="btn secondary small" onclick="exportOne(\''+q.id+'\')">Export</button><button class="btn danger small" onclick="deleteQuiz(\''+q.id+'\')">Delete</button></div></article>').join('')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
